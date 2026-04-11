@@ -1,1 +1,32 @@
-{"name":"@rtc-less/rtc-telemetry","private":true,"description":"OpenTelemetry collector and dashboard API"}
+{
+  "name": "@rtc-less/rtc-telemetry",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "description": "OpenTelemetry collector and dashboard API",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc --build",
+    "dev": "bun --hot src/dev.ts",
+    "dev:cf": "wrangler dev",
+    "lint": "biome ci . && oxlint --config ../../.oxlintrc.json",
+    "type-check": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "hono": "^4.7.0",
+    "@hono/node-server": "^1.14.0",
+    "effect": "^3.14.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.0",
+    "@types/node": "^25.6.0",
+    "better-sqlite3": "^11.0.0",
+    "typescript": "^5.9.3",
+    "vitest": "^3.0.0",
+    "wrangler": "^4.0.0"
+  }
+}
