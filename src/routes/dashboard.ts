@@ -21,18 +21,12 @@ export const handleRooms = (c: Context<Env>) => {
   return c.json(getRoomSessions(c.var.db, filters))
 }
 
-export const handleConnections = (
-  c: Context<Env>
-) => {
+export const handleConnections = (c: Context<Env>) => {
   const roomId = c.req.param('roomId') ?? ''
-  return c.json(
-    getUserConnections(c.var.db, roomId)
-  )
+  return c.json(getUserConnections(c.var.db, roomId))
 }
 
-export const handleIceEvents = (
-  c: Context<Env>
-) => {
+export const handleIceEvents = (c: Context<Env>) => {
   const id = c.req.param('id') ?? ''
   return c.json(getIceEvents(c.var.db, id))
 }
@@ -41,9 +35,6 @@ export const handleQuality = (c: Context<Env>) => {
   const id = c.req.param('id') ?? ''
   const from = c.req.query('from')
   const to = c.req.query('to')
-  const range: TimeRange | undefined =
-    from && to ? { from, to } : undefined
-  return c.json(
-    getQualitySamples(c.var.db, id, range)
-  )
+  const range: TimeRange | undefined = from && to ? { from, to } : undefined
+  return c.json(getQualitySamples(c.var.db, id, range))
 }

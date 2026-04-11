@@ -27,18 +27,9 @@ export const createApp = (db: DbExecutor) => {
   app.post('/v1/metrics', handleMetrics)
 
   app.get('/api/dashboard/rooms', handleRooms)
-  app.get(
-    '/api/dashboard/rooms/:roomId/connections',
-    handleConnections
-  )
-  app.get(
-    '/api/dashboard/connections/:id/ice-events',
-    handleIceEvents
-  )
-  app.get(
-    '/api/dashboard/connections/:id/quality',
-    handleQuality
-  )
+  app.get('/api/dashboard/rooms/:roomId/connections', handleConnections)
+  app.get('/api/dashboard/connections/:id/ice-events', handleIceEvents)
+  app.get('/api/dashboard/connections/:id/quality', handleQuality)
 
   app.get('/health', c =>
     c.json({

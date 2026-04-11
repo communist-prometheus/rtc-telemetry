@@ -5,9 +5,7 @@ import { ingestMetric } from '../ingest.js'
 
 type Env = { readonly Variables: { readonly db: DbExecutor } }
 
-export const handleMetrics = async (
-  c: Context<Env>
-) => {
+export const handleMetrics = async (c: Context<Env>) => {
   const body = await c.req.json<{
     readonly metrics: readonly MetricSample[]
   }>()

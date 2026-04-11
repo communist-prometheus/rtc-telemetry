@@ -49,9 +49,7 @@ export const ALL_TABLES = [
   QUALITY_SAMPLES,
 ] as const
 
-export const initSchema = (
-  run: (query: string) => void
-): void => {
+export const initSchema = (run: (query: string) => void): void => {
   for (const ddl of ALL_TABLES) {
     run(ddl)
   }

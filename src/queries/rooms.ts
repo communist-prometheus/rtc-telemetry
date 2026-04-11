@@ -1,8 +1,5 @@
 import type { DbExecutor } from '../db.js'
-import type {
-  RoomFilters,
-  RoomSession,
-} from '../types.js'
+import type { RoomFilters, RoomSession } from '../types.js'
 
 export const getRoomSessions = (
   db: DbExecutor,

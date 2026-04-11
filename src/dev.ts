@@ -23,7 +23,5 @@ const app = createApp(db)
 const port = Number(process.env.PORT ?? '8788')
 
 serve({ fetch: app.fetch, port }, info => {
-  console.log(
-    `[rtc-telemetry] listening on :${info.port}`
-  )
+  console.log(`[rtc-telemetry] listening on :${info.port}`)
 })

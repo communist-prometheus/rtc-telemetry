@@ -3,10 +3,7 @@ export type DbResult<T = unknown> = {
 }
 
 export type DbExecutor = {
-  readonly run: (
-    query: string,
-    ...params: readonly unknown[]
-  ) => void
+  readonly run: (query: string, ...params: readonly unknown[]) => void
   readonly all: <T = unknown>(
     query: string,
     ...params: readonly unknown[]

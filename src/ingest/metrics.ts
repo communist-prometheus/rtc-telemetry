@@ -2,10 +2,7 @@ import type { DbExecutor } from '../db.js'
 import type { MetricSample } from '../types.js'
 import { uid } from './helpers.js'
 
-export const ingestMetric = (
-  db: DbExecutor,
-  metric: MetricSample
-): void => {
+export const ingestMetric = (db: DbExecutor, metric: MetricSample): void => {
   db.run(
     `INSERT INTO quality_samples
      (id, connection_id, timestamp,

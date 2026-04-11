@@ -2,10 +2,7 @@ import type { DbExecutor } from '../db.js'
 import type { Span } from '../types.js'
 import { attr, uid } from './helpers.js'
 
-const ingestRoomStart = (
-  db: DbExecutor,
-  span: Span
-): void => {
+const ingestRoomStart = (db: DbExecutor, span: Span): void => {
   db.run(
     `INSERT INTO room_sessions (id, room_id, created_at)
      VALUES (?, ?, ?)`,
@@ -15,23 +12,16 @@ const ingestRoomStart = (
   )
 }
 
-const ingestRoomEnd = (
-  db: DbExecutor,
-  span: Span
-): void => {
+const ingestRoomEnd = (db: DbExecutor, span: Span): void => {
   db.run(
     `UPDATE room_sessions SET ended_at = ?
      WHERE id = ?`,
     span.timestamp,
-    attr(span.attributes, 'session.id') ??
-      span.spanId
+    attr(span.attributes, 'session.id') ?? span.spanId
   )
 }
 
-const ingestUserConnect = (
-  db: DbExecutor,
-  span: Span
-): void => {
+const ingestUserConnect = (db: DbExecutor, span: Span): void => {
   const a = span.attributes
   db.run(
     `INSERT INTO user_connections
@@ -55,23 +45,16 @@ const ingestUserConnect = (
   )
 }
 
-const ingestUserDisconnect = (
-  db: DbExecutor,
-  span: Span
-): void => {
+const ingestUserDisconnect = (db: DbExecutor, span: Span): void => {
   db.run(
     `UPDATE user_connections SET left_at = ?
      WHERE id = ?`,
     span.timestamp,
-    attr(span.attributes, 'connection.id') ??
-      span.spanId
+    attr(span.attributes, 'connection.id') ?? span.spanId
   )
 }
 
-const ingestIceEvent = (
-  db: DbExecutor,
-  span: Span
-): void => {
+const ingestIceEvent = (db: DbExecutor, span: Span): void => {
   const a = span.attributes
   db.run(
     `INSERT INTO ice_events
@@ -89,21 +72,16 @@ const ingestIceEvent = (
   )
 }
 
-const spanRoutes: Record<
-  Span['name'],
-  (db: DbExecutor, span: Span) => void
-> = {
-  'room.session.start': ingestRoomStart,
-  'room.session.end': ingestRoomEnd,
-  'user.connect': ingestUserConnect,
-  'user.disconnect': ingestUserDisconnect,
-  'ice.event': ingestIceEvent,
-}
+const spanRoutes: Record<Span['name'], (db: DbExecutor, span: Span) => void> =
+  {
+    'room.session.start': ingestRoomStart,
+    'room.session.end': ingestRoomEnd,
+    'user.connect': ingestUserConnect,
+    'user.disconnect': ingestUserDisconnect,
+    'ice.event': ingestIceEvent,
+  }
 
-export const ingestSpan = (
-  db: DbExecutor,
-  span: Span
-): void => {
+export const ingestSpan = (db: DbExecutor, span: Span): void => {
   const handler = spanRoutes[span.name]
   if (handler) handler(db, span)
 }

@@ -1,8 +1,5 @@
 import type { DbExecutor } from '../db.js'
-import type {
-  QualitySample,
-  TimeRange,
-} from '../types.js'
+import type { QualitySample, TimeRange } from '../types.js'
 
 export const getQualitySamples = (
   db: DbExecutor,
