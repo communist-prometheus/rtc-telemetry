@@ -1,8 +1,8 @@
 import { serve } from '@hono/node-server'
 import Database from 'better-sqlite3'
+import { createApp } from './app.js'
 import type { DbExecutor } from './db.js'
 import { initSchema } from './schema.js'
-import { createApp } from './app.js'
 
 const sqlite = new Database(':memory:')
 sqlite.pragma('journal_mode = WAL')

@@ -1,14 +1,14 @@
-import type { DbExecutor } from './db.js'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
-import { handleTraces } from './routes/traces.js'
-import { handleMetrics } from './routes/metrics.js'
+import type { DbExecutor } from './db.js'
 import {
   handleConnections,
   handleIceEvents,
   handleQuality,
   handleRooms,
 } from './routes/dashboard.js'
+import { handleMetrics } from './routes/metrics.js'
+import { handleTraces } from './routes/traces.js'
 
 type AppEnv = {
   readonly Variables: { readonly db: DbExecutor }

@@ -1,7 +1,7 @@
 import type { Context } from 'hono'
 import type { DbExecutor } from '../db.js'
-import type { Span } from '../types.js'
 import { ingestSpan } from '../ingest.js'
+import type { Span } from '../types.js'
 
 type Env = { readonly Variables: { readonly db: DbExecutor } }
 

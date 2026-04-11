@@ -1,7 +1,7 @@
 import type { Context } from 'hono'
 import type { DbExecutor } from '../db.js'
-import type { MetricSample } from '../types.js'
 import { ingestMetric } from '../ingest.js'
+import type { MetricSample } from '../types.js'
 
 type Env = { readonly Variables: { readonly db: DbExecutor } }
 
