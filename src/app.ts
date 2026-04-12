@@ -42,5 +42,19 @@ export const createApp = (db: DbExecutor) => {
     })
   )
 
+  // Temporary: show route handler errors in the response body so we
+  // can see exactly which D1 statement is throwing in prod. Will
+  // revert once the pipeline is verified end-to-end.
+  app.onError((err, c) => {
+    console.error('telemetry error', err)
+    return c.json(
+      {
+        error: (err as { message?: string } | null)?.message ?? 'unknown',
+        stack: (err as { stack?: string } | null)?.stack ?? '',
+      },
+      500
+    )
+  })
+
   return app
 }
