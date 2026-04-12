@@ -19,21 +19,45 @@ type Env = {
  * and covers the case where a new column was added to an existing
  * worker that was never migrated.
  */
-const buildExecutor = (d1: D1Database): DbExecutor => ({
-  run: async (query, ...params) => {
-    await d1
-      .prepare(query)
-      .bind(...(params as unknown[]))
-      .run()
-  },
-  all: async <T = unknown>(query: string, ...params: readonly unknown[]) => {
-    const res = await d1
-      .prepare(query)
-      .bind(...(params as unknown[]))
-      .all<T>()
-    return { results: res.results ?? [] }
-  },
-})
+type D1Sessioned = {
+  prepare(query: string): D1PreparedStatement
+}
+
+/**
+ * Build a per-request executor pinned to a single D1 session.
+ * D1 spreads reads across replicas for throughput, so the previous
+ * "fresh prepare per call" pattern caused statements within the
+ * same request to land on different replicas — a write on one
+ * couldn't be read by the next, and FK constraints failed even
+ * though the parent INSERT had just succeeded a microsecond earlier.
+ *
+ * `withSession('first-primary')` pins the session to the primary
+ * region so every statement sees the previous one's writes.
+ */
+const buildExecutor = (d1: D1Database): DbExecutor => {
+  const session: D1Sessioned =
+    typeof d1.withSession === 'function'
+      ? d1.withSession('first-primary')
+      : d1
+  return {
+    run: async (query, ...params) => {
+      await session
+        .prepare(query)
+        .bind(...(params as unknown[]))
+        .run()
+    },
+    all: async <T = unknown>(
+      query: string,
+      ...params: readonly unknown[]
+    ) => {
+      const res = await session
+        .prepare(query)
+        .bind(...(params as unknown[]))
+        .all<T>()
+      return { results: res.results ?? [] }
+    },
+  }
+}
 
 let schemaInitialized = false
 
