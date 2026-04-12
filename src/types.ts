@@ -49,6 +49,7 @@ export type UserConnection = {
   readonly id: string
   readonly room_session_id: string
   readonly user_id: string
+  readonly nickname: string | undefined
   readonly joined_at: string
   readonly left_at: string | undefined
   readonly ip_address: string | undefined

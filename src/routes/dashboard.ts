@@ -45,7 +45,7 @@ type ConnectionDto = {
 
 const toConnectionDto = (c: UserConnection): ConnectionDto => ({
   userId: c.user_id,
-  displayName: c.user_id,
+  displayName: c.nickname ?? c.user_id,
   joinedAt: c.joined_at,
   leftAt: c.left_at,
 })

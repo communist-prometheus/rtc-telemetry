@@ -10,6 +10,7 @@ export const USER_CONNECTIONS = `CREATE TABLE IF NOT EXISTS user_connections (
   id TEXT PRIMARY KEY,
   room_session_id TEXT NOT NULL,
   user_id TEXT NOT NULL,
+  nickname TEXT,
   joined_at TEXT NOT NULL DEFAULT (datetime('now')),
   left_at TEXT,
   ip_address TEXT,

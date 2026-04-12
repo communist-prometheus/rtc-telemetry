@@ -28,12 +28,13 @@ const ingestUserConnect = (db: DbExecutor, span: Span): void => {
   const a = span.attributes
   db.run(
     `INSERT INTO user_connections
-     (id, room_session_id, user_id, joined_at,
+     (id, room_session_id, user_id, nickname, joined_at,
       ip_address, geo_country, geo_city, user_agent)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     span.spanId,
     attr(a, 'session.id') ?? '',
     attr(a, 'user.id') ?? '',
+    attr(a, 'nickname'),
     span.timestamp,
     attr(a, 'net.ip'),
     attr(a, 'geo.country'),
