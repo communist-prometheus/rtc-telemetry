@@ -29,13 +29,30 @@ const ingestUserConnect = async (
   span: Span
 ): Promise<void> => {
   const a = span.attributes
+  const sessionId = attr(a, 'session.id') ?? ''
+
+  // D1 can route consecutive POSTs to different replicas before the
+  // earlier write replicates, so even with a client-side `await`
+  // chain a follow-up user.connect can arrive at an instance that
+  // hasn't seen the room.session.start yet — FK constraint fails.
+  // Defensive: ensure the parent row exists right here. Idempotent
+  // via INSERT OR IGNORE; uses the same id == roomId convention
+  // the client uses.
+  await db.run(
+    `INSERT OR IGNORE INTO room_sessions (id, room_id, created_at)
+     VALUES (?, ?, ?)`,
+    sessionId,
+    sessionId,
+    span.timestamp
+  )
+
   await db.run(
     `INSERT INTO user_connections
      (id, room_session_id, user_id, nickname, joined_at,
       ip_address, geo_country, geo_city, user_agent)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     span.spanId,
-    attr(a, 'session.id') ?? '',
+    sessionId,
     attr(a, 'user.id') ?? '',
     attr(a, 'nickname'),
     span.timestamp,
@@ -48,7 +65,7 @@ const ingestUserConnect = async (
     `UPDATE room_sessions
      SET user_count = user_count + 1
      WHERE id = ?`,
-    attr(a, 'session.id') ?? ''
+    sessionId
   )
 }
 
