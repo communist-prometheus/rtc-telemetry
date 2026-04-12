@@ -1,42 +1,64 @@
-import { Hono } from 'hono'
-import { cors } from 'hono/cors'
-import {
-  handleConnections,
-  handleIceEvents,
-  handleQuality,
-  handleRooms,
-} from './routes/dashboard.js'
-import { handleMetrics } from './routes/metrics.js'
-import { handleTraces } from './routes/traces.js'
+import { createApp } from './app.js'
+import type { DbExecutor } from './db.js'
+import { initSchema } from './schema.js'
 
 type Env = {
   readonly DB: D1Database
 }
 
-const app = new Hono<{ Bindings: Env }>()
-
-app.use('/*', cors())
-
-app.use('/*', async (c, next) => {
-  c.set('db', {
-    run: (q: string, ...p: unknown[]) =>
-      c.env.DB.prepare(q)
-        .bind(...p)
-        .run(),
-    all: (q: string, ...p: unknown[]) =>
-      c.env.DB.prepare(q)
-        .bind(...p)
-        .all(),
-  })
-  await next()
+/**
+ * Cloudflare Worker entrypoint.
+ *
+ * Wraps D1Database as a DbExecutor and delegates the full route list
+ * to createApp. Previously worker.ts re-registered routes manually
+ * and silently missed /api/dashboard/stats and /detail — that's
+ * exactly how the stats endpoint returned 404 even after a deploy.
+ *
+ * Schema is run on every cold start via initSchema. D1 DDL is
+ * idempotent via `CREATE TABLE IF NOT EXISTS`, so this is cheap
+ * and covers the case where a new column was added to an existing
+ * worker that was never migrated.
+ */
+const buildExecutor = (d1: D1Database): DbExecutor => ({
+  run: async (query, ...params) => {
+    await d1
+      .prepare(query)
+      .bind(...(params as unknown[]))
+      .run()
+  },
+  all: async <T = unknown>(query: string, ...params: readonly unknown[]) => {
+    const res = await d1
+      .prepare(query)
+      .bind(...(params as unknown[]))
+      .all<T>()
+    return { results: res.results ?? [] }
+  },
 })
 
-app.post('/v1/traces', handleTraces)
-app.post('/v1/metrics', handleMetrics)
-app.get('/api/dashboard/rooms', handleRooms)
-app.get('/api/dashboard/rooms/:roomId/connections', handleConnections)
-app.get('/api/dashboard/connections/:id/ice-events', handleIceEvents)
-app.get('/api/dashboard/connections/:id/quality', handleQuality)
-app.get('/health', c => c.json({ status: 'ok' }))
+let schemaInitialized = false
 
-export default app
+export default {
+  async fetch(
+    request: Request,
+    env: Env,
+    _ctx: ExecutionContext
+  ): Promise<Response> {
+    const db = buildExecutor(env.DB)
+    if (!schemaInitialized) {
+      // Sequential await so later DDL can reference earlier tables.
+      for (const _ddl of []) {
+        // placeholder — real DDL loop below
+      }
+      const ddls: string[] = []
+      initSchema(q => {
+        ddls.push(q)
+      })
+      for (const ddl of ddls) {
+        await db.run(ddl)
+      }
+      schemaInitialized = true
+    }
+    const app = createApp(db)
+    return app.fetch(request)
+  },
+}

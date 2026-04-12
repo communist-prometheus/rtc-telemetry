@@ -82,10 +82,10 @@ const toQualityMetricDto = (q: QualitySample): QualityMetricDto => ({
   jitter: q.jitter_ms ?? 0,
 })
 
-export const handleStats = (c: Context<Env>) =>
-  c.json(getDashboardStats(c.var.db))
+export const handleStats = async (c: Context<Env>) =>
+  c.json(await getDashboardStats(c.var.db))
 
-export const handleRooms = (c: Context<Env>) => {
+export const handleRooms = async (c: Context<Env>) => {
   const limit = Number(c.req.query('limit') ?? '50')
   const offset = Number(c.req.query('offset') ?? '0')
   const roomIdRaw = c.req.query('roomId')
@@ -94,28 +94,29 @@ export const handleRooms = (c: Context<Env>) => {
     offset,
     ...(roomIdRaw ? { roomId: roomIdRaw } : {}),
   }
-  const rows = getRoomSessions(c.var.db, filters)
+  const rows = await getRoomSessions(c.var.db, filters)
   return c.json(rows.map(toRoomSessionDto))
 }
 
-export const handleConnections = (c: Context<Env>) => {
+export const handleConnections = async (c: Context<Env>) => {
   const roomId = c.req.param('roomId') ?? ''
-  return c.json(getUserConnections(c.var.db, roomId).map(toConnectionDto))
+  const rows = await getUserConnections(c.var.db, roomId)
+  return c.json(rows.map(toConnectionDto))
 }
 
-export const handleIceEvents = (c: Context<Env>) => {
+export const handleIceEvents = async (c: Context<Env>) => {
   const id = c.req.param('id') ?? ''
-  return c.json(getIceEvents(c.var.db, id).map(toIceEventDto))
+  const rows = await getIceEvents(c.var.db, id)
+  return c.json(rows.map(toIceEventDto))
 }
 
-export const handleQuality = (c: Context<Env>) => {
+export const handleQuality = async (c: Context<Env>) => {
   const id = c.req.param('id') ?? ''
   const from = c.req.query('from')
   const to = c.req.query('to')
   const range: TimeRange | undefined = from && to ? { from, to } : undefined
-  return c.json(
-    getQualitySamples(c.var.db, id, range).map(toQualityMetricDto)
-  )
+  const rows = await getQualitySamples(c.var.db, id, range)
+  return c.json(rows.map(toQualityMetricDto))
 }
 
 /**
@@ -123,20 +124,23 @@ export const handleQuality = (c: Context<Env>) => {
  * all ice events across those connections + all quality samples.
  * The dashboard fetches this to render a full timeline page.
  */
-export const handleRoomDetail = (c: Context<Env>) => {
+export const handleRoomDetail = async (c: Context<Env>) => {
   const roomId = c.req.param('roomId') ?? ''
-  const rooms = getRoomSessions(c.var.db, { roomId, limit: 1 })
+  const rooms = await getRoomSessions(c.var.db, {
+    roomId,
+    limit: 1,
+  })
   const room = rooms[0]
   if (!room) return c.json({ error: 'not found' }, 404)
 
-  const connections = getUserConnections(c.var.db, room.id)
+  const connections = await getUserConnections(c.var.db, room.id)
   const iceEvents: IceEventDto[] = []
   const qualityMetrics: QualityMetricDto[] = []
   for (const conn of connections) {
-    for (const ev of getIceEvents(c.var.db, conn.id)) {
+    for (const ev of await getIceEvents(c.var.db, conn.id)) {
       iceEvents.push(toIceEventDto(ev))
     }
-    for (const q of getQualitySamples(c.var.db, conn.id)) {
+    for (const q of await getQualitySamples(c.var.db, conn.id)) {
       qualityMetrics.push(toQualityMetricDto(q))
     }
   }

@@ -10,7 +10,7 @@ export const handleTraces = async (c: Context<Env>) => {
     readonly spans: readonly Span[]
   }>()
   for (const span of body.spans) {
-    ingestSpan(c.var.db, span)
+    await ingestSpan(c.var.db, span)
   }
   return c.json({ accepted: body.spans.length })
 }

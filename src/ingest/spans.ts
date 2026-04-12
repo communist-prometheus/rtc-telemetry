@@ -2,11 +2,11 @@ import type { DbExecutor } from '../db.js'
 import type { Span } from '../types.js'
 import { attr, uid } from './helpers.js'
 
-const ingestRoomStart = (db: DbExecutor, span: Span): void => {
+const ingestRoomStart = async (db: DbExecutor, span: Span): Promise<void> => {
   // INSERT OR IGNORE so every peer joining the room can call
   // room.session.start with the same deterministic session id (roomId)
   // and only the first one creates the row.
-  db.run(
+  await db.run(
     `INSERT OR IGNORE INTO room_sessions (id, room_id, created_at)
      VALUES (?, ?, ?)`,
     span.spanId,
@@ -15,8 +15,8 @@ const ingestRoomStart = (db: DbExecutor, span: Span): void => {
   )
 }
 
-const ingestRoomEnd = (db: DbExecutor, span: Span): void => {
-  db.run(
+const ingestRoomEnd = async (db: DbExecutor, span: Span): Promise<void> => {
+  await db.run(
     `UPDATE room_sessions SET ended_at = ?
      WHERE id = ?`,
     span.timestamp,
@@ -24,9 +24,12 @@ const ingestRoomEnd = (db: DbExecutor, span: Span): void => {
   )
 }
 
-const ingestUserConnect = (db: DbExecutor, span: Span): void => {
+const ingestUserConnect = async (
+  db: DbExecutor,
+  span: Span
+): Promise<void> => {
   const a = span.attributes
-  db.run(
+  await db.run(
     `INSERT INTO user_connections
      (id, room_session_id, user_id, nickname, joined_at,
       ip_address, geo_country, geo_city, user_agent)
@@ -41,7 +44,7 @@ const ingestUserConnect = (db: DbExecutor, span: Span): void => {
     attr(a, 'geo.city'),
     attr(a, 'user_agent')
   )
-  db.run(
+  await db.run(
     `UPDATE room_sessions
      SET user_count = user_count + 1
      WHERE id = ?`,
@@ -49,8 +52,11 @@ const ingestUserConnect = (db: DbExecutor, span: Span): void => {
   )
 }
 
-const ingestUserDisconnect = (db: DbExecutor, span: Span): void => {
-  db.run(
+const ingestUserDisconnect = async (
+  db: DbExecutor,
+  span: Span
+): Promise<void> => {
+  await db.run(
     `UPDATE user_connections SET left_at = ?
      WHERE id = ?`,
     span.timestamp,
@@ -58,9 +64,9 @@ const ingestUserDisconnect = (db: DbExecutor, span: Span): void => {
   )
 }
 
-const ingestIceEvent = (db: DbExecutor, span: Span): void => {
+const ingestIceEvent = async (db: DbExecutor, span: Span): Promise<void> => {
   const a = span.attributes
-  db.run(
+  await db.run(
     `INSERT INTO ice_events
      (id, connection_id, timestamp, event_type,
       candidate_type, protocol, ice_state, details)
@@ -76,16 +82,21 @@ const ingestIceEvent = (db: DbExecutor, span: Span): void => {
   )
 }
 
-const spanRoutes: Record<Span['name'], (db: DbExecutor, span: Span) => void> =
-  {
-    'room.session.start': ingestRoomStart,
-    'room.session.end': ingestRoomEnd,
-    'user.connect': ingestUserConnect,
-    'user.disconnect': ingestUserDisconnect,
-    'ice.event': ingestIceEvent,
-  }
+const spanRoutes: Record<
+  Span['name'],
+  (db: DbExecutor, span: Span) => Promise<void>
+> = {
+  'room.session.start': ingestRoomStart,
+  'room.session.end': ingestRoomEnd,
+  'user.connect': ingestUserConnect,
+  'user.disconnect': ingestUserDisconnect,
+  'ice.event': ingestIceEvent,
+}
 
-export const ingestSpan = (db: DbExecutor, span: Span): void => {
+export const ingestSpan = async (
+  db: DbExecutor,
+  span: Span
+): Promise<void> => {
   const handler = spanRoutes[span.name]
-  if (handler) handler(db, span)
+  if (handler) await handler(db, span)
 }

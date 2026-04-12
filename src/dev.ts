@@ -8,15 +8,19 @@ const sqlite = new Database(':memory:')
 sqlite.pragma('journal_mode = WAL')
 
 const db: DbExecutor = {
-  run: (query, ...params) => {
+  run: async (query, ...params) => {
     sqlite.prepare(query).run(...params)
   },
-  all: <T = unknown>(query: string, ...params: readonly unknown[]) => ({
+  all: async <T = unknown>(query: string, ...params: readonly unknown[]) => ({
     results: sqlite.prepare(query).all(...params) as T[],
   }),
 }
 
-initSchema(q => db.run(q))
+// initSchema is sync — call prepared statements directly since
+// the better-sqlite3 handle is synchronous.
+initSchema(q => {
+  sqlite.prepare(q).run()
+})
 
 const app = createApp(db)
 

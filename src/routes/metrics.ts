@@ -10,7 +10,7 @@ export const handleMetrics = async (c: Context<Env>) => {
     readonly metrics: readonly MetricSample[]
   }>()
   for (const metric of body.metrics) {
-    ingestMetric(c.var.db, metric)
+    await ingestMetric(c.var.db, metric)
   }
   return c.json({ accepted: body.metrics.length })
 }

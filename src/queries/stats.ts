@@ -6,19 +6,21 @@ export type DashboardStats = {
   readonly totalConnections: number
 }
 
-export const getDashboardStats = (db: DbExecutor): DashboardStats => {
-  const total = db.all<{ count: number }>(
+export const getDashboardStats = async (
+  db: DbExecutor
+): Promise<DashboardStats> => {
+  const total = await db.all<{ count: number }>(
     `SELECT COUNT(*) AS count FROM room_sessions`
-  ).results[0]
-  const active = db.all<{ count: number }>(
+  )
+  const active = await db.all<{ count: number }>(
     `SELECT COUNT(*) AS count FROM room_sessions WHERE ended_at IS NULL`
-  ).results[0]
-  const conns = db.all<{ count: number }>(
+  )
+  const conns = await db.all<{ count: number }>(
     `SELECT COUNT(*) AS count FROM user_connections`
-  ).results[0]
+  )
   return {
-    totalRooms: total?.count ?? 0,
-    activeRooms: active?.count ?? 0,
-    totalConnections: conns?.count ?? 0,
+    totalRooms: total.results[0]?.count ?? 0,
+    activeRooms: active.results[0]?.count ?? 0,
+    totalConnections: conns.results[0]?.count ?? 0,
   }
 }
