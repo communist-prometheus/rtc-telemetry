@@ -1,6 +1,6 @@
 import { createApp } from './app.js'
 import type { DbExecutor } from './db.js'
-import { initSchema } from './schema.js'
+import { initSchema, MIGRATIONS } from './schema.js'
 
 type Env = {
   readonly DB: D1Database
@@ -45,16 +45,24 @@ export default {
   ): Promise<Response> {
     const db = buildExecutor(env.DB)
     if (!schemaInitialized) {
-      // Sequential await so later DDL can reference earlier tables.
-      for (const _ddl of []) {
-        // placeholder — real DDL loop below
-      }
       const ddls: string[] = []
       initSchema(q => {
         ddls.push(q)
       })
+      // Sequential await so later DDL can reference earlier tables.
       for (const ddl of ddls) {
         await db.run(ddl)
+      }
+      // Additive migrations — idempotent: ALTER TABLE ADD COLUMN
+      // errors with "duplicate column name" on subsequent runs,
+      // which we swallow so cold starts are cheap.
+      for (const sql of MIGRATIONS) {
+        try {
+          await db.run(sql)
+        } catch (err) {
+          const msg = (err as { message?: string } | null)?.message ?? ''
+          if (!/duplicate column/i.test(msg)) throw err
+        }
       }
       schemaInitialized = true
     }

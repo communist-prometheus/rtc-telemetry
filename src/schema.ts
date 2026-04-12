@@ -50,6 +50,16 @@ export const ALL_TABLES = [
   QUALITY_SAMPLES,
 ] as const
 
+/**
+ * Additive DDL applied after table creation. Each entry is expected
+ * to fail with "duplicate column name" on DBs where it already ran —
+ * the caller catches and ignores that specific error so the migration
+ * is idempotent on any version of the schema, fresh or existing.
+ */
+export const MIGRATIONS = [
+  `ALTER TABLE user_connections ADD COLUMN nickname TEXT`,
+] as const
+
 export const initSchema = (run: (query: string) => void): void => {
   for (const ddl of ALL_TABLES) {
     run(ddl)
