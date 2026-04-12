@@ -3,8 +3,11 @@ import type { Span } from '../types.js'
 import { attr, uid } from './helpers.js'
 
 const ingestRoomStart = (db: DbExecutor, span: Span): void => {
+  // INSERT OR IGNORE so every peer joining the room can call
+  // room.session.start with the same deterministic session id (roomId)
+  // and only the first one creates the row.
   db.run(
-    `INSERT INTO room_sessions (id, room_id, created_at)
+    `INSERT OR IGNORE INTO room_sessions (id, room_id, created_at)
      VALUES (?, ?, ?)`,
     span.spanId,
     attr(span.attributes, 'room.id') ?? '',
